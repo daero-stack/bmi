@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BMI 계산기</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --forest: #1C3A2F;
+      --green: #3A8C62;
+      --green-light: #7BBFA3;
+      --mint-bg: #EEF4F0;
+      --white: #FFFFFF;
+      --text: #1C3A2F;
+      --text-muted: #6B8C7A;
+      --border: #C8DDD4;
+      --amber: #E8A020;
+      --coral: #E05C4B;
+      --blue: #4A90C4;
+      --card-shadow: 0 2px 24px rgba(28,58,47,0.10), 0 1px 4px rgba(28,58,47,0.07);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--mint-bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 48px;
+    }
+
+    header {
+      width: 100%;
+      background: var(--forest);
+      padding: 28px 24px 24px;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--green-light);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin-top: 8px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+      width: 100%;
+      max-width: 440px;
+      overflow: hidden;
+    }
+
+    .inputs {
+      padding: 28px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(58,140,98,0.12);
+    }
+
+    .input-row input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 14px 16px;
+      font-variant-numeric: tabular-nums;
+      background: transparent;
+      width: 0;
+    }
+
+    .input-row input::placeholder { color: var(--border); font-weight: 400; }
+
+    .unit {
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--mint-bg);
+      height: 100%;
+      display: flex;
+      align-items: center;
+      border-left: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .btn {
+      display: block;
+      width: calc(100% - 56px);
+      margin: 0 28px 28px;
+      padding: 15px;
+      background: var(--green);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn:hover { background: #2e7050; }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+    .result {
+      display: none;
+      border-top: 1.5px solid var(--border);
+      padding: 28px;
+    }
+
+    .result.visible { display: block; }
+
+    .bmi-display {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .bmi-number {
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.3s;
+    }
+
+    .bmi-label {
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      transition: color 0.3s;
+    }
+
+    .bmi-desc {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 10px;
+      border-radius: 99px;
+      background: linear-gradient(to right,
+        #4A90C4 0%, #4A90C4 22%,
+        #7BBFA3 22%, #7BBFA3 54%,
+        #E8A020 54%, #E8A020 73%,
+        #E05C4B 73%, #E05C4B 100%
+      );
+      overflow: visible;
+    }
+
+    .gauge-needle {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      background: var(--white);
+      border: 3px solid var(--forest);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .categories {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .cat {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--mint-bg);
+      border: 1.5px solid transparent;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .cat.active {
+      background: #fff;
+      border-color: var(--border);
+      box-shadow: 0 1px 6px rgba(28,58,47,0.08);
+    }
+
+    .cat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .cat-name { font-size: 12px; font-weight: 600; color: var(--text); }
+    .cat-range { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .error-msg {
+      display: none;
+      margin: 0 28px 20px;
+      padding: 12px 14px;
+      background: #FEF0EE;
+      border: 1px solid #F5C4BE;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #C0392B;
+    }
+
+    .error-msg.visible { display: block; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gauge-needle, .bmi-number, .bmi-label { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">건강 지표 도구</div>
+  <h1>체질량지수 계산기</h1>
+  <p>키와 몸무게를 입력하면 BMI를 즉시 계산합니다</p>
+</header>
+
+<div class="card">
+  <div class="inputs">
+    <div class="field">
+      <label for="height">키</label>
+      <div class="input-row">
+        <input type="number" id="height" placeholder="170" min="50" max="250" inputmode="decimal">
+        <span class="unit">cm</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="weight">몸무게</label>
+      <div class="input-row">
+        <input type="number" id="weight" placeholder="65" min="1" max="300" inputmode="decimal">
+        <span class="unit">kg</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-msg" id="errorMsg" role="alert"></div>
+  <button class="btn" id="calcBtn">BMI 계산하기</button>
+
+  <div class="result" id="result" aria-live="polite">
+    <div class="bmi-display">
+      <div class="bmi-number" id="bmiNumber">—</div>
+      <div class="bmi-label" id="bmiLabel"></div>
+      <div class="bmi-desc" id="bmiDesc"></div>
+    </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-track">
+        <div class="gauge-needle" id="needle"></div>
+      </div>
+      <div class="gauge-labels">
+        <span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span>
+      </div>
+    </div>
+
+    <div class="categories">
+      <div class="cat" id="cat-under">
+        <div class="cat-dot" style="background:#4A90C4"></div>
+        <div class="cat-info">
+          <div class="cat-name">저체중</div>
+          <div class="cat-range">BMI &lt; 18.5</div>
+        </div>
+      </div>
+      <div class="cat" id="cat-normal">
+        <div class="cat-dot" style="background:#3A8C62"></div>
+        <div class="cat-info">
+          <div class="cat-name">정상</div>
+          <div class="cat-range">18.5 – 24.9</div>
+        </div>
+      </div>
+      <div class="cat" id="cat-over">
+        <div class="cat-dot" style="background:#E8A020"></div>
+        <div class="cat-info">
+          <div class="cat-name">과체중</div>
+          <div class="cat-range">25.0 – 29.9</div>
+        </div>
+      </div>
+      <div class="cat" id="cat-obese">
+        <div class="cat-dot" style="background:#E05C4B"></div>
+        <div class="cat-info">
+          <div class="cat-name">비만</div>
+          <div class="cat-range">BMI ≥ 30</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const COLORS = { under: '#4A90C4', normal: '#3A8C62', over: '#E8A020', obese: '#E05C4B' };
+  const DESCS = {
+    under: '적정 체중보다 낮습니다. 균형 잡힌 영양 섭취가 필요합니다.',
+    normal: '건강한 체중 범위입니다. 현재 생활 습관을 유지하세요.',
+    over: '적정 체중보다 약간 높습니다. 식이 조절과 꾸준한 운동을 권장합니다.',
+    obese: 'BMI가 높은 편입니다. 의료 전문가와 상담하시기 바랍니다.',
+  };
+
+  document.getElementById('calcBtn').addEventListener('click', calculate);
+  ['height','weight'].forEach(id =>
+    document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); })
+  );
+
+  async function calculate() {
+    const h = document.getElementById('height').value;
+    const w = document.getElementById('weight').value;
+    const errEl = document.getElementById('errorMsg');
+    errEl.classList.remove('visible');
+
+    if (!h || !w) {
+      errEl.textContent = '키와 몸무게를 올바르게 입력해 주세요.';
+      errEl.classList.add('visible');
+      return;
+    }
+
+    try {
+      const res = await fetch('/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ height: parseFloat(h), weight: parseFloat(w) }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errEl.textContent = data.error || '계산 중 오류가 발생했습니다.';
+        errEl.classList.add('visible');
+        return;
+      }
+
+      const { bmi, category, cat_id } = data;
+      const color = COLORS[cat_id];
+
+      document.getElementById('bmiNumber').textContent = bmi.toFixed(1);
+      document.getElementById('bmiNumber').style.color = color;
+      document.getElementById('bmiLabel').textContent = category;
+      document.getElementById('bmiLabel').style.color = color;
+      document.getElementById('bmiDesc').textContent = DESCS[cat_id];
+
+      const pct = Math.min(100, Math.max(0, ((bmi - 15) / 25) * 100));
+      document.getElementById('needle').style.left = pct + '%';
+
+      ['under','normal','over','obese'].forEach(id => {
+        document.getElementById('cat-' + id).classList.toggle('active', id === cat_id);
+      });
+
+      document.getElementById('result').classList.add('visible');
+    } catch {
+      errEl.textContent = '서버와 통신 중 오류가 발생했습니다.';
+      errEl.classList.add('visible');
+    }
+  }
+</script>
+</body>
+</html>
